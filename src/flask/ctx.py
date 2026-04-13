@@ -47,11 +47,13 @@ class _AppCtxGlobals:
         .. versionadded:: 0.10
     """
 
+    __slots__ = ("__dict__", "_resource_cleanups")
+
     # Define attr methods to let mypy know this is a namespace object
     # that has arbitrary attributes.
 
     def __init__(self) -> None:
-        self._resource_cleanups: dict[str, t.Callable[[t.Any], None]] = {}
+        object.__setattr__(self, "_resource_cleanups", {})
 
     def __getattr__(self, name: str) -> t.Any:
         try:
