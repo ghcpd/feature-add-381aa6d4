@@ -1,0 +1,1472 @@
+# 🤖 Copilot CLI Session
+
+> [!NOTE]
+> - **Session ID:** `b2ad77ed-856d-4cfd-bc17-34d3901da3fb`  
+> - **Started:** 4/13/2026, 5:42:18 AM  
+> - **Duration:** 1m 42s  
+> - **Exported:** 4/13/2026, 5:44:01 AM  
+
+---
+
+<sub>⏱️ 1s</sub>
+
+### 👤 User
+
+Read the file /tmp/prompt_5a0a7ba3.txt for your full task instructions. Follow them precisely.
+
+---
+
+<sub>⏱️ 7s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/prompt_5a0a7ba3.txt.**
+
+/tmp/prompt_5a0a7ba3.txt
+
+<details>
+<summary>54 lines</summary>
+
+````
+1. You are an expert software engineer working in a repository to fix a reported issue.
+2. 
+3. Your task is to read the issue description, inspect the relevant code and tests, and implement the smallest correct patch.
+4. 
+5. ## Repository
+6. - Repo: pallets/flask
+7. - Local repo: /tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo  (read & edit files here)
+8. - Docker container: bugbash-dce3c0c5  (test here, repo mounted at /repo)
+9. 
+10. ## Problem Statement
+11. After upgrading to the latest Flask version, I noticed that the `g` object seems to have some extra data in it that I didn't put there. I use `g` to store a few things during each request (like a database connection and some cached values), and I have some middleware that inspects what's stored in `g` by iterating over it.
+12. 
+13. Before the upgrade, if I only stored one thing in `g` — say `g.db = my_connection` — then iterating over `g` would give me just `['db']`. Now I'm seeing an extra key that I never set. It looks like some kind of internal bookkeeping entry is showing up when I do `list(g)` or loop over `g`.
+14. 
+15. This is breaking my monitoring code that counts how many things are stored in the request context, and also my cleanup logic that iterates over all keys in `g` to log what was used during the request.
+16. 
+17. Similarly, checking `'something' in g` for certain keys that I know I never set is now returning True, which is really confusing.
+18. 
+19. I also noticed that a fresh `g` (right after the app context is created, before I store anything) is no longer empty — it already has something in it. This messes up my guard clause that checks `if list(g)` to see if anything has been stored yet.
+20. 
+21. I'm on Python 3.10, Linux, installed Flask from the latest main branch. Not sure if this is related to some new caching feature or if maybe there's some initialization happening that wasn't there before. Could this be a side effect of some internal state tracking that's leaking into the public namespace?
+22. 
+23. ## Setup (if needed)
+24. ```bash
+25. docker exec bugbash-dce3c0c5 bash -c "cd /repo && pip install -e '.[async]'"
+26. ```
+27. 
+28. ## Testing
+29. Files are bind-mounted — edits in /tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo are immediately visible
+30. in the container. No sync step is needed.
+31. ```bash
+32. docker exec bugbash-dce3c0c5 bash -c "cd /repo && python3 -m pytest tests/test_appctx.py::test_app_ctx_globals_methods tests/test_basic.py::test_g_iteration_protocol -xvs"
+33. ```
+34. 
+35. ## Workflow
+36. 1. **Explore**: Read and explore the local repo at /tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo.
+37. 2. **Root Cause**: Analyze the problem statement to identify the root cause.
+38. 3. **Write a Verification Test**: Write a small focused test that reproduces the bug.
+39.    - The test should FAIL on the current code and PASS after your fix.
+40.    - Run the test to confirm it fails.
+41. 4. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo.
+42. 5. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+43.    docker exec bugbash-dce3c0c5 bash -c "cd /repo && python3 -m pytest tests/test_appctx.py::test_app_ctx_globals_methods tests/test_basic.py::test_g_iteration_protocol -xvs"
+44. 6. **Iterate** until all tests pass.
+45. 7. **Remove Your Verification Test**: Revert ALL test changes.
+46.    Use `git checkout -- <test_file>` in /tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo to revert each test file.
+47. 8. **Final Patch**: Run `cd /tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo && git diff` to output the final patch
+48.    (bug fix only, no test additions).
+49. 
+50. IMPORTANT:
+51. - Only modify files necessary to fix the bug.
+52. - The verification test is for development only — remove it before the final patch.
+53. - Ensure ALL existing tests still pass.
+54.
+````
+
+</details>
+
+
+---
+
+<sub>⏱️ 8s</sub>
+
+### ✅ `bash`
+
+**Check repo status and files**
+
+$ git --no-pager status --short && printf '\n---\n' && ls -1
+
+<details>
+<summary>16 lines</summary>
+
+```
+?? final_prompt.txt
+
+---
+CHANGES.rst
+Dockerfile
+LICENSE.txt
+README.md
+case_metadata.json
+docs
+examples
+final_prompt.txt
+pyproject.toml
+src
+test_synthetic_4.py
+tests
+uv.lock
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 18s</sub>
+
+### 💬 Copilot
+
+I’ve narrowed this to the app-context globals implementation and am reproducing it now.
+
+---
+
+<sub>⏱️ 18s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "_AppCtxGlobals|g_iteration_protocol|test_app_ctx_globals_methods|cached_property|__contains__|__iter__",
+  "path": "/tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo",
+  "output_mode": "content",
+  "glob": "src/**/*.py",
+  "-n": true,
+  "head_limit": 200
+}
+```
+
+</details>
+
+<details>
+<summary>15 lines</summary>
+
+```
+/tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo/src/flask/ctx.py:30:class _AppCtxGlobals:
+/tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo/src/flask/ctx.py:139:    def __contains__(self, item: str) -> bool:
+/tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo/src/flask/ctx.py:142:    def __iter__(self) -> t.Iterator[str]:
+/tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo/src/flask/ctx.py:346:        self.g: _AppCtxGlobals = app.app_ctx_globals_class()
+/tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo/src/flask/globals.py:10:    from .ctx import _AppCtxGlobals
+/tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo/src/flask/globals.py:26:    class _AppCtxGlobalsProxy(ProxyMixin[_AppCtxGlobals], _AppCtxGlobals): ...
+/tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo/src/flask/globals.py:47:g: _AppCtxGlobalsProxy = LocalProxy(  # type: ignore[assignment]
+/tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo/src/flask/sansio/scaffold.py:15:from werkzeug.utils import cached_property
+/tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo/src/flask/sansio/scaffold.py:271:    @cached_property
+/tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo/src/flask/sansio/app.py:17:from werkzeug.utils import cached_property
+/tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo/src/flask/sansio/app.py:23:from ..ctx import _AppCtxGlobals
+/tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo/src/flask/sansio/app.py:182:    app_ctx_globals_class = _AppCtxGlobals
+/tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo/src/flask/sansio/app.py:422:    @cached_property
+/tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo/src/flask/sansio/app.py:439:    @cached_property
+/tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo/src/flask/sansio/app.py:466:    @cached_property
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 18s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "g_iteration_protocol|app_ctx_globals_methods|_AppCtxGlobals|\\blist\\(g\\)| in g",
+  "path": "/tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo",
+  "output_mode": "content",
+  "glob": "tests/**/*.py",
+  "-n": true,
+  "head_limit": 200
+}
+```
+
+</details>
+
+```
+/tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo/tests/test_basic.py:1772:def test_g_iteration_protocol(app_ctx):
+/tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo/tests/test_appctx.py:139:def test_app_ctx_globals_methods(app, app_ctx):
+```
+
+
+---
+
+<sub>⏱️ 20s</sub>
+
+### ✅ `bash`
+
+**Run targeted pytest baseline**
+
+$ docker exec bugbash-dce3c0c5 bash -lc "cd /repo && python3 -m pytest tests/test_appctx.py::test_app_ctx_globals_methods tests/test_basic.py::test_g_iteration_protocol -xvs"
+
+<details>
+<summary>46 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: anyio-4.13.0
+collecting ... collected 2 items
+
+tests/test_appctx.py::test_app_ctx_globals_methods FAILED
+
+=================================== FAILURES ===================================
+_________________________ test_app_ctx_globals_methods _________________________
+
+app = <Flask 'flask_test'>, app_ctx = <AppContext 127123935280960 of flask_test>
+
+    def test_app_ctx_globals_methods(app, app_ctx):
+        # get
+        assert flask.g.get("foo") is None
+        assert flask.g.get("foo", "bar") == "bar"
+        # __contains__
+        assert "foo" not in flask.g
+        flask.g.foo = "bar"
+        assert "foo" in flask.g
+        # setdefault
+        flask.g.setdefault("bar", "the cake is a lie")
+        flask.g.setdefault("bar", "hello world")
+        assert flask.g.bar == "the cake is a lie"
+        # pop
+        assert flask.g.pop("bar") == "the cake is a lie"
+        with pytest.raises(KeyError):
+            flask.g.pop("bar")
+        assert flask.g.pop("bar", "more cake") == "more cake"
+        # __iter__
+>       assert list(flask.g) == ["foo"]
+E       AssertionError: assert ['_resource_cleanups', 'foo'] == ['foo']
+E         
+E         At index 0 diff: '_resource_cleanups' != 'foo'
+E         Left contains one more item: 'foo'
+E         
+E         Full diff:
+E           [
+E         +     '_resource_cleanups',
+E               'foo',
+E           ]
+
+tests/test_appctx.py:157: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_appctx.py::test_app_ctx_globals_methods - AssertionError: a...
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+============================== 1 failed in 0.36s ===============================
+<exited with exit code 1>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 24s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo/src/flask/ctx.py.**
+
+/tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo/src/flask/ctx.py (lines 1-240)
+
+<details>
+<summary>240 lines</summary>
+
+```
+1. from __future__ import annotations
+2. 
+3. import contextvars
+4. import typing as t
+5. from functools import update_wrapper
+6. from types import TracebackType
+7. 
+8. from werkzeug.exceptions import HTTPException
+9. from werkzeug.routing import MapAdapter
+10. 
+11. from . import typing as ft
+12. from .globals import _cv_app
+13. from .helpers import _CollectErrors
+14. from .signals import appcontext_popped
+15. from .signals import appcontext_pushed
+16. 
+17. if t.TYPE_CHECKING:
+18.     import typing_extensions as te
+19.     from _typeshed.wsgi import WSGIEnvironment
+20. 
+21.     from .app import Flask
+22.     from .sessions import SessionMixin
+23.     from .wrappers import Request
+24. 
+25. 
+26. # a singleton sentinel value for parameter defaults
+27. _sentinel = object()
+28. 
+29. 
+30. class _AppCtxGlobals:
+31.     """A plain object. Used as a namespace for storing data during an
+32.     application context.
+33. 
+34.     Creating an app context automatically creates this object, which is
+35.     made available as the :data:`.g` proxy.
+36. 
+37.     .. describe:: 'key' in g
+38. 
+39.         Check whether an attribute is present.
+40. 
+41.         .. versionadded:: 0.10
+42. 
+43.     .. describe:: iter(g)
+44. 
+45.         Return an iterator over the attribute names.
+46. 
+47.         .. versionadded:: 0.10
+48.     """
+49. 
+50.     # Define attr methods to let mypy know this is a namespace object
+51.     # that has arbitrary attributes.
+52. 
+53.     def __init__(self) -> None:
+54.         self._resource_cleanups: dict[str, t.Callable[[t.Any], None]] = {}
+55. 
+56.     def __getattr__(self, name: str) -> t.Any:
+57.         try:
+58.             return self.__dict__[name]
+59.         except KeyError:
+60.             raise AttributeError(name) from None
+61. 
+62.     def __setattr__(self, name: str, value: t.Any) -> None:
+63.         self.__dict__[name] = value
+64. 
+65.     def __delattr__(self, name: str) -> None:
+66.         try:
+67.             del self.__dict__[name]
+68.         except KeyError:
+69.             raise AttributeError(name) from None
+70. 
+71.     def get(self, name: str, default: t.Any | None = None) -> t.Any:
+72.         """Get an attribute by name, or a default value. Like
+73.         :meth:`dict.get`.
+74. 
+75.         :param name: Name of attribute to get.
+76.         :param default: Value to return if the attribute is not present.
+77. 
+78.         .. versionadded:: 0.10
+79.         """
+80.         return self.__dict__.get(name, default)
+81. 
+82.     def set_resource(
+83.         self,
+84.         name: str,
+85.         value: t.Any,
+86.         cleanup: t.Callable[[t.Any], None],
+87.     ) -> None:
+88.         """Store a named resource with an associated cleanup callback.
+89. 
+90.         When the resource is later removed via :meth:`pop`, the *cleanup*
+91.         function will be called with the resource value automatically.
+92. 
+93.         :param name: Name of the resource attribute.
+94.         :param value: The resource value to store.
+95.         :param cleanup: A callable that accepts the resource value and
+96.             performs cleanup (e.g. closing a connection).
+97. 
+98.         .. versionadded:: 3.2
+99.         """
+100.         self.__dict__[name] = value
+101.         self._resource_cleanups[name] = cleanup
+102. 
+103.     def pop(self, name: str, default: t.Any = _sentinel) -> t.Any:
+104.         """Get and remove an attribute by name. Like :meth:`dict.pop`.
+105. 
+106.         If a cleanup callback was registered for this attribute via
+107.         :meth:`set_resource`, it will be invoked with the popped value.
+108. 
+109.         :param name: Name of attribute to pop.
+110.         :param default: Value to return if the attribute is not present,
+111.             instead of raising a ``KeyError``.
+112. 
+113.         .. versionadded:: 0.11
+114.         """
+115.         cleanup = self._resource_cleanups.pop(name, None)
+116. 
+117.         if default is _sentinel:
+118.             value = self.__dict__.pop(name)
+119.         else:
+120.             value = self.__dict__.pop(name, default)
+121. 
+122.         if cleanup is not None and value is not default:
+123.             cleanup(value)
+124. 
+125.         return value
+126. 
+127.     def setdefault(self, name: str, default: t.Any = None) -> t.Any:
+128.         """Get the value of an attribute if it is present, otherwise
+129.         set and return a default value. Like :meth:`dict.setdefault`.
+130. 
+131.         :param name: Name of attribute to get.
+132.         :param default: Value to set and return if the attribute is not
+133.             present.
+134. 
+135.         .. versionadded:: 0.11
+136.         """
+137.         return self.__dict__.setdefault(name, default)
+138. 
+139.     def __contains__(self, item: str) -> bool:
+140.         return item in self.__dict__
+141. 
+142.     def __iter__(self) -> t.Iterator[str]:
+143.         return iter(self.__dict__)
+144. 
+145.     def __repr__(self) -> str:
+146.         ctx = _cv_app.get(None)
+147.         if ctx is not None:
+148.             return f"<flask.g of '{ctx.app.name}'>"
+149.         return object.__repr__(self)
+150. 
+151. 
+152. def after_this_request(
+153.     f: ft.AfterRequestCallable[t.Any],
+154. ) -> ft.AfterRequestCallable[t.Any]:
+155.     """Decorate a function to run after the current request. The behavior is the
+156.     same as :meth:`.Flask.after_request`, except it only applies to the current
+157.     request, rather than every request. Therefore, it must be used within a
+158.     request context, rather than during setup.
+159. 
+160.     .. code-block:: python
+161. 
+162.         @app.route("/")
+163.         def index():
+164.             @after_this_request
+165.             def add_header(response):
+166.                 response.headers["X-Foo"] = "Parachute"
+167.                 return response
+168. 
+169.             return "Hello, World!"
+170. 
+171.     .. versionadded:: 0.9
+172.     """
+173.     ctx = _cv_app.get(None)
+174. 
+175.     if ctx is None or not ctx.has_request:
+176.         raise RuntimeError(
+177.             "'after_this_request' can only be used when a request"
+178.             " context is active, such as in a view function."
+179.         )
+180. 
+181.     ctx._after_request_functions.append(f)
+182.     return f
+183. 
+184. 
+185. F = t.TypeVar("F", bound=t.Callable[..., t.Any])
+186. 
+187. 
+188. def copy_current_request_context(f: F) -> F:
+189.     """Decorate a function to run inside the current request context. This can
+190.     be used when starting a background task, otherwise it will not see the app
+191.     and request objects that were active in the parent.
+192. 
+193.     .. warning::
+194. 
+195.         Due to the following caveats, it is often safer (and simpler) to pass
+196.         the data you need when starting the task, rather than using this and
+197.         relying on the context objects.
+198. 
+199.     In order to avoid execution switching partially though reading data, either
+200.     read the request body (access ``form``, ``json``, ``data``, etc) before
+201.     starting the task, or use a lock. This can be an issue when using threading,
+202.     but shouldn't be an issue when using greenlet/gevent or asyncio.
+203. 
+204.     If the task will access ``session``, be sure to do so in the parent as well
+205.     so that the ``Vary: cookie`` header will be set. Modifying ``session`` in
+206.     the task should be avoided, as it may execute after the response cookie has
+207.     already been written.
+208. 
+209.     .. code-block:: python
+210. 
+211.         import gevent
+212.         from flask import copy_current_request_context
+213. 
+214.         @app.route('/')
+215.         def index():
+216.             @copy_current_request_context
+217.             def do_some_work():
+218.                 # do some work here, it can access flask.request or
+219.                 # flask.session like you would otherwise in the view function.
+220.                 ...
+221.             gevent.spawn(do_some_work)
+222.             return 'Regular response'
+223. 
+224.     .. versionadded:: 0.10
+225.     """
+226.     ctx = _cv_app.get(None)
+227. 
+228.     if ctx is None:
+229.         raise RuntimeError(
+230.             "'copy_current_request_context' can only be used when a"
+231.             " request context is active, such as in a view function."
+232.         )
+233. 
+234.     ctx = ctx.copy()
+235. 
+236.     def wrapper(*args: t.Any, **kwargs: t.Any) -> t.Any:
+237.         with ctx:
+238.             return ctx.app.ensure_sync(f)(*args, **kwargs)
+239. 
+240.     return update_wrapper(wrapper, f)  # type: ignore[return-value]
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 24s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo/src/flask/ctx.py.**
+
+/tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo/src/flask/ctx.py (lines 240-430)
+
+<details>
+<summary>191 lines</summary>
+
+```
+240.     return update_wrapper(wrapper, f)  # type: ignore[return-value]
+241. 
+242. 
+243. def has_request_context() -> bool:
+244.     """Test if an app context is active and if it has request information.
+245. 
+246.     .. code-block:: python
+247. 
+248.         from flask import has_request_context, request
+249. 
+250.         if has_request_context():
+251.             remote_addr = request.remote_addr
+252. 
+253.     If a request context is active, the :data:`.request` and :data:`.session`
+254.     context proxies will available and ``True``, otherwise ``False``. You can
+255.     use that to test the data you use, rather than using this function.
+256. 
+257.     .. code-block:: python
+258. 
+259.         from flask import request
+260. 
+261.         if request:
+262.             remote_addr = request.remote_addr
+263. 
+264.     .. versionadded:: 0.7
+265.     """
+266.     return (ctx := _cv_app.get(None)) is not None and ctx.has_request
+267. 
+268. 
+269. def has_app_context() -> bool:
+270.     """Test if an app context is active. Unlike :func:`has_request_context`
+271.     this can be true outside a request, such as in a CLI command.
+272. 
+273.     .. code-block:: python
+274. 
+275.         from flask import has_app_context, g
+276. 
+277.         if has_app_context():
+278.             g.cached_data = ...
+279. 
+280.     If an app context is active, the :data:`.g` and :data:`.current_app` context
+281.     proxies will available and ``True``, otherwise ``False``. You can use that
+282.     to test the data you use, rather than using this function.
+283. 
+284.         from flask import g
+285. 
+286.         if g:
+287.             g.cached_data = ...
+288. 
+289.     .. versionadded:: 0.9
+290.     """
+291.     return _cv_app.get(None) is not None
+292. 
+293. 
+294. class AppContext:
+295.     """An app context contains information about an app, and about the request
+296.     when handling a request. A context is pushed at the beginning of each
+297.     request and CLI command, and popped at the end. The context is referred to
+298.     as a "request context" if it has request information, and an "app context"
+299.     if not.
+300. 
+301.     Do not use this class directly. Use :meth:`.Flask.app_context` to create an
+302.     app context if needed during setup, and :meth:`.Flask.test_request_context`
+303.     to create a request context if needed during tests.
+304. 
+305.     When the context is popped, it will evaluate all the teardown functions
+306.     registered with :meth:`~flask.Flask.teardown_request` (if handling a
+307.     request) then :meth:`.Flask.teardown_appcontext`.
+308. 
+309.     When using the interactive debugger, the context will be restored so
+310.     ``request`` is still accessible. Similarly, the test client can preserve the
+311.     context after the request ends. However, teardown functions may already have
+312.     closed some resources such as database connections, and will run again when
+313.     the restored context is popped.
+314. 
+315.     :param app: The application this context represents.
+316.     :param request: The request data this context represents.
+317.     :param session: The session data this context represents. If not given,
+318.         loaded from the request on first access.
+319. 
+320.     .. versionchanged:: 3.2
+321.         Merged with ``RequestContext``. The ``RequestContext`` alias will be
+322.         removed in Flask 4.0.
+323. 
+324.     .. versionchanged:: 3.2
+325.         A combined app and request context is pushed for every request and CLI
+326.         command, rather than trying to detect if an app context is already
+327.         pushed.
+328. 
+329.     .. versionchanged:: 3.2
+330.         The session is loaded the first time it is accessed, rather than when
+331.         the context is pushed.
+332.     """
+333. 
+334.     def __init__(
+335.         self,
+336.         app: Flask,
+337.         *,
+338.         request: Request | None = None,
+339.         session: SessionMixin | None = None,
+340.     ) -> None:
+341.         self.app = app
+342.         """The application represented by this context. Accessed through
+343.         :data:`.current_app`.
+344.         """
+345. 
+346.         self.g: _AppCtxGlobals = app.app_ctx_globals_class()
+347.         """The global data for this context. Accessed through :data:`.g`."""
+348. 
+349.         self.url_adapter: MapAdapter | None = None
+350.         """The URL adapter bound to the request, or the app if not in a request.
+351.         May be ``None`` if binding failed.
+352.         """
+353. 
+354.         self._request: Request | None = request
+355.         self._session: SessionMixin | None = session
+356.         self._flashes: list[tuple[str, str]] | None = None
+357.         self._after_request_functions: list[ft.AfterRequestCallable[t.Any]] = []
+358. 
+359.         try:
+360.             self.url_adapter = app.create_url_adapter(self._request)
+361.         except HTTPException as e:
+362.             if self._request is not None:
+363.                 self._request.routing_exception = e
+364. 
+365.         self._cv_token: contextvars.Token[AppContext] | None = None
+366.         """The previous state to restore when popping."""
+367. 
+368.         self._push_count: int = 0
+369.         """Track nested pushes of this context. Cleanup will only run once the
+370.         original push has been popped.
+371.         """
+372. 
+373.     @classmethod
+374.     def from_environ(cls, app: Flask, environ: WSGIEnvironment, /) -> te.Self:
+375.         """Create an app context with request data from the given WSGI environ.
+376. 
+377.         :param app: The application this context represents.
+378.         :param environ: The request data this context represents.
+379.         """
+380.         request = app.request_class(environ)
+381.         request.json_module = app.json
+382.         return cls(app, request=request)
+383. 
+384.     @property
+385.     def has_request(self) -> bool:
+386.         """True if this context was created with request data."""
+387.         return self._request is not None
+388. 
+389.     def copy(self) -> te.Self:
+390.         """Create a new context with the same data objects as this context. See
+391.         :func:`.copy_current_request_context`.
+392. 
+393.         .. versionchanged:: 1.1
+394.             The current session data is used instead of reloading the original data.
+395. 
+396.         .. versionadded:: 0.10
+397.         """
+398.         return self.__class__(
+399.             self.app,
+400.             request=self._request,
+401.             session=self._session,
+402.         )
+403. 
+404.     @property
+405.     def request(self) -> Request:
+406.         """The request object associated with this context. Accessed through
+407.         :data:`.request`. Only available in request contexts, otherwise raises
+408.         :exc:`RuntimeError`.
+409.         """
+410.         if self._request is None:
+411.             raise RuntimeError("There is no request in this context.")
+412. 
+413.         return self._request
+414. 
+415.     def _get_session(self) -> SessionMixin:
+416.         """Open the session if it is not already open for this request context."""
+417.         if self._request is None:
+418.             raise RuntimeError("There is no request in this context.")
+419. 
+420.         if self._session is None:
+421.             si = self.app.session_interface
+422.             self._session = si.open_session(self.app, self.request)
+423. 
+424.             if self._session is None:
+425.                 self._session = si.make_null_session(self.app)
+426. 
+427.         return self._session
+428. 
+429.     @property
+430.     def session(self) -> SessionMixin:
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 24s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo/tests/test_appctx.py.**
+
+/tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo/tests/test_appctx.py (lines 120-180)
+
+<details>
+<summary>61 lines</summary>
+
+```
+120.     @app.teardown_appcontext
+121.     def cleanup(exception):
+122.         cleanup_stuff.append(exception)
+123. 
+124.     @app.route("/")
+125.     def index():
+126.         raise ValueError("dummy")
+127. 
+128.     with pytest.raises(ValueError, match="dummy"):
+129.         with app.app_context():
+130.             client.get("/")
+131. 
+132.     assert len(cleanup_stuff) == 2
+133.     assert isinstance(cleanup_stuff[0], ValueError)
+134.     assert str(cleanup_stuff[0]) == "dummy"
+135.     # exception propagated, seen by request context and with block context
+136.     assert cleanup_stuff[0] is cleanup_stuff[1]
+137. 
+138. 
+139. def test_app_ctx_globals_methods(app, app_ctx):
+140.     # get
+141.     assert flask.g.get("foo") is None
+142.     assert flask.g.get("foo", "bar") == "bar"
+143.     # __contains__
+144.     assert "foo" not in flask.g
+145.     flask.g.foo = "bar"
+146.     assert "foo" in flask.g
+147.     # setdefault
+148.     flask.g.setdefault("bar", "the cake is a lie")
+149.     flask.g.setdefault("bar", "hello world")
+150.     assert flask.g.bar == "the cake is a lie"
+151.     # pop
+152.     assert flask.g.pop("bar") == "the cake is a lie"
+153.     with pytest.raises(KeyError):
+154.         flask.g.pop("bar")
+155.     assert flask.g.pop("bar", "more cake") == "more cake"
+156.     # __iter__
+157.     assert list(flask.g) == ["foo"]
+158.     # __repr__
+159.     assert repr(flask.g) == "<flask.g of 'flask_test'>"
+160. 
+161. 
+162. def test_custom_app_ctx_globals_class(app):
+163.     class CustomRequestGlobals:
+164.         def __init__(self):
+165.             self.spam = "eggs"
+166. 
+167.     app.app_ctx_globals_class = CustomRequestGlobals
+168.     with app.app_context():
+169.         assert flask.render_template_string("{{ g.spam }}") == "eggs"
+170. 
+171. 
+172. def test_context_refcounts(app, client):
+173.     called = []
+174. 
+175.     @app.teardown_request
+176.     def teardown_req(error=None):
+177.         called.append("request")
+178. 
+179.     @app.teardown_appcontext
+180.     def teardown_app(error=None):
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 24s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo/tests/test_basic.py.**
+
+/tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo/tests/test_basic.py (lines 1750-1805)
+
+<details>
+<summary>56 lines</summary>
+
+```
+1750.     @app.route("/bar/123", endpoint="123")
+1751.     def for_bar_foo():
+1752.         return flask.request.endpoint
+1753. 
+1754.     with app.test_request_context():
+1755.         assert flask.url_for("foo") == "/foo/"
+1756.         assert flask.url_for("bar") == "/bar/"
+1757.         assert flask.url_for("123") == "/bar/123"
+1758. 
+1759.     assert client.get("/foo/").data == b"foo"
+1760.     assert client.get("/bar/").data == b"bar"
+1761.     assert client.get("/bar/123").data == b"123"
+1762. 
+1763. 
+1764. def test_get_method_on_g(app_ctx):
+1765.     assert flask.g.get("x") is None
+1766.     assert flask.g.get("x", 11) == 11
+1767.     flask.g.x = 42
+1768.     assert flask.g.get("x") == 42
+1769.     assert flask.g.x == 42
+1770. 
+1771. 
+1772. def test_g_iteration_protocol(app_ctx):
+1773.     flask.g.foo = 23
+1774.     flask.g.bar = 42
+1775.     assert "foo" in flask.g
+1776.     assert "foos" not in flask.g
+1777.     assert sorted(flask.g) == ["bar", "foo"]
+1778. 
+1779. 
+1780. def test_subdomain_basic_support():
+1781.     app = flask.Flask(__name__, subdomain_matching=True)
+1782.     app.config["SERVER_NAME"] = "localhost.localdomain"
+1783.     client = app.test_client()
+1784. 
+1785.     @app.route("/")
+1786.     def normal_index():
+1787.         return "normal index"
+1788. 
+1789.     @app.route("/", subdomain="test")
+1790.     def test_index():
+1791.         return "test index"
+1792. 
+1793.     rv = client.get("/", "http://localhost.localdomain/")
+1794.     assert rv.data == b"normal index"
+1795. 
+1796.     rv = client.get("/", "http://test.localhost.localdomain/")
+1797.     assert rv.data == b"test index"
+1798. 
+1799. 
+1800. def test_subdomain_matching():
+1801.     app = flask.Flask(__name__, subdomain_matching=True)
+1802.     client = app.test_client()
+1803.     app.config["SERVER_NAME"] = "localhost.localdomain"
+1804. 
+1805.     @app.route("/", subdomain="<user>")
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 42s</sub>
+
+### ✅ `sql`
+
+**Create task todos**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "description": "Create task todos",
+  "query": "INSERT INTO todos (id, title, description, status) VALUES\n('reproduce-g-bug','Reproduce g leak','Add a focused temporary regression test for leaked internal g bookkeeping and confirm it fails on current code.','in_progress'),\n('fix-g-storage','Fix g internals','Keep internal cleanup bookkeeping off the public g namespace while preserving resource cleanup behavior.','pending'),\n('validate-and-clean','Validate and clean','Run the requested tests, then revert temporary test edits so the final patch is bug-fix only.','pending');"
+}
+```
+
+</details>
+
+```
+3 row(s) inserted. Last inserted row ID: 3.
+```
+
+
+---
+
+<sub>⏱️ 43s</sub>
+
+### ✅ `bash`
+
+**Check current diff context**
+
+$ git --no-pager diff -- src/flask/ctx.py tests/test_appctx.py tests/test_basic.py
+
+```
+
+<exited with exit code 0>
+```
+
+
+---
+
+<sub>⏱️ 49s</sub>
+
+### 💬 Copilot
+
+I’ve got the root cause: new cleanup bookkeeping is being stored directly on `g`, so it leaks into normal iteration and membership checks.
+
+---
+
+<sub>⏱️ 49s</sub>
+
+### ✅ `apply_patch`
+
+<details>
+<summary>Arguments</summary>
+
+```json
+"*** Begin Patch\n*** Update File: /tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo/tests/test_appctx.py\n@@\n def test_app_ctx_globals_methods(app, app_ctx):\n@@\n     # __repr__\n     assert repr(flask.g) == \"<flask.g of 'flask_test'>\"\n \n \n+def test_app_ctx_globals_internal_state_is_not_public(app_ctx):\n+    assert list(flask.g) == []\n+    assert \"_resource_cleanups\" not in flask.g\n+\n+    flask.g.set_resource(\"db\", 1, lambda value: None)\n+\n+    assert list(flask.g) == [\"db\"]\n+    assert \"_resource_cleanups\" not in flask.g\n+\n+\n def test_custom_app_ctx_globals_class(app):\n*** End Patch\n"
+```
+
+</details>
+
+```
+Modified 1 file(s): /tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo/tests/test_appctx.py
+```
+
+
+---
+
+<sub>⏱️ 55s</sub>
+
+### ✅ `bash`
+
+**Run temporary regression test**
+
+$ docker exec bugbash-dce3c0c5 bash -lc "cd /repo && python3 -m pytest tests/test_appctx.py::test_app_ctx_globals_internal_state_is_not_public -xvs"
+
+<details>
+<summary>28 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: anyio-4.13.0
+collecting ... collected 1 item
+
+tests/test_appctx.py::test_app_ctx_globals_internal_state_is_not_public FAILED
+
+=================================== FAILURES ===================================
+______________ test_app_ctx_globals_internal_state_is_not_public _______________
+
+app_ctx = <AppContext 135420249237408 of flask_test>
+
+    def test_app_ctx_globals_internal_state_is_not_public(app_ctx):
+>       assert list(flask.g) == []
+E       AssertionError: assert ['_resource_cleanups'] == []
+E         
+E         Left contains one more item: '_resource_cleanups'
+E         
+E         Full diff:
+E         - []
+E         + [
+E         +     '_resource_cleanups',
+E         + ]
+
+tests/test_appctx.py:163: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_appctx.py::test_app_ctx_globals_internal_state_is_not_public
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+============================== 1 failed in 0.07s ===============================
+<exited with exit code 1>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 54s</sub>
+
+### ✅ `sql`
+
+**Mark fix ready**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "description": "Mark fix ready",
+  "query": "UPDATE todos SET status = 'done' WHERE id = 'reproduce-g-bug';\nUPDATE todos SET status = 'in_progress' WHERE id = 'fix-g-storage';"
+}
+```
+
+</details>
+
+<details>
+<summary>5 lines</summary>
+
+```
+Executed 2 statement(s):
+
+1. UPDATE
+   1 row(s) updated.
+
+2. UPDATE
+   1 row(s) updated.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 59s</sub>
+
+### ✅ `rg`
+
+**/tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "pattern": "set_resource\\(|_resource_cleanups",
+  "path": "/tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo",
+  "output_mode": "content",
+  "-n": true,
+  "head_limit": 200
+}
+```
+
+</details>
+
+<details>
+<summary>10 lines</summary>
+
+```diff
+/tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo/test_synthetic_4.py:48:        for name in ("_resource_cleanups", "_cleanups", "_callbacks", "_internal"):
+/tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo/tests/test_appctx.py:164:    assert "_resource_cleanups" not in flask.g
+/tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo/tests/test_appctx.py:166:    flask.g.set_resource("db", 1, lambda value: None)
+/tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo/tests/test_appctx.py:169:    assert "_resource_cleanups" not in flask.g
+/tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo/src/flask/ctx.py:54:        self._resource_cleanups: dict[str, t.Callable[[t.Any], None]] = {}
+/tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo/src/flask/ctx.py:82:    def set_resource(
+/tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo/src/flask/ctx.py:101:        self._resource_cleanups[name] = cleanup
+/tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo/src/flask/ctx.py:115:        cleanup = self._resource_cleanups.pop(name, None)
+/tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo/case_metadata.json:514:  "patch": "diff --git a/examples/tutorial/flaskr/db.py b/examples/tutorial/flaskr/db.py\nindex dec22fd..4bb6e4f 100644\n--- a/examples/tutorial/flaskr/db.py\n+++ b/examples/tutorial/flaskr/db.py\n@@ -6,16 +6,25 @@ from flask import current_app\n from flask import g\n \n \n+def _close_connection(conn):\n+    \"\"\"Close a database connection. Used as a resource cleanup callback.\"\"\"\n+    conn.close()\n+\n+\n def get_db():\n     \"\"\"Connect to the application's configured database. The connection\n     is unique for each request and will be reused if this is called\n     again.\n+\n+    The connection is registered as a managed resource on ``g`` so that\n+    it is automatically closed when the application context ends.\n     \"\"\"\n     if \"db\" not in g:\n-        g.db = sqlite3.connect(\n+        conn = sqlite3.connect(\n             current_app.config[\"DATABASE\"], detect_types=sqlite3.PARSE_DECLTYPES\n         )\n-        g.db.row_factory = sqlite3.Row\n+        conn.row_factory = sqlite3.Row\n+        g.set_resource(\"db\", conn, _close_connection)\n \n     return g.db\n \n@@ -23,11 +32,12 @@ def get_db():\n def close_db(e=None):\n     \"\"\"If this request connected to the database, close the\n     connection.\n-    \"\"\"\n-    db = g.pop(\"db\", None)\n \n-    if db is not None:\n-        db.close()\n+    When the connection was opened via :func:`get_db`, the cleanup\n+    callback registered through ``g.set_resource`` will handle closing\n+    automatically when popped.\n+    \"\"\"\n+    g.pop(\"db\", None)\n \n \n def init_db():\ndiff --git a/src/flask/ctx.py b/src/flask/ctx.py\nindex dbd62e7..4389303 100644\n--- a/src/flask/ctx.py\n+++ b/src/flask/ctx.py\n@@ -50,6 +50,9 @@ class _AppCtxGlobals:\n     # Define attr methods to let mypy know this is a namespace object\n     # that has arbitrary attributes.\n \n+    def __init__(self) -> None:\n+        self._resource_cleanups: dict[str, t.Callable[[t.Any], None]] = {}\n+\n     def __getattr__(self, name: str) -> t.Any:\n         try:\n             return self.__dict__[name]\n@@ -76,19 +79,50 @@ class _AppCtxGlobals:\n         \"\"\"\n         return self.__dict__.get(name, default)\n \n+    def set_resource(\n+        self,\n+        name: str,\n+        value: t.Any,\n+        cleanup: t.Callable[[t.Any], None],\n+    ) -> None:\n+        \"\"\"Store a named resource with an associated cleanup callback.\n+\n+        When the resource is later removed via :meth:`pop`, the *cleanup*\n+        function will be called with the resource value automatically.\n+\n+        :param name: Name of the resource attribute.\n+        :param value: The resource value to store.\n+        :param cleanup: A callable that accepts the resource value and\n+            performs cleanup (e.g. closing a connection).\n+\n+        .. versionadded:: 3.2\n+        \"\"\"\n+        self.__dict__[name] = value\n+        self._resource_cleanups[name] = cleanup\n+\n     def pop(self, name: str, default: t.Any = _sentinel) -> t.Any:\n         \"\"\"Get and remove an attribute by name. Like :meth:`dict.pop`.\n \n+        If a cleanup callback was registered for this attribute via\n+        :meth:`set_resource`, it will be invoked with the popped value.\n+\n         :param name: Name of attribute to pop.\n         :param default: Value to return if the attribute is not present,\n             instead of raising a ``KeyError``.\n \n         .. versionadded:: 0.11\n         \"\"\"\n+        cleanup = self._resource_cleanups.pop(name, None)\n+\n         if default is _sentinel:\n-            return self.__dict__.pop(name)\n+            value = self.__dict__.pop(name)\n         else:\n-            return self.__dict__.pop(name, default)\n+            value = self.__dict__.pop(name, default)\n+\n+        if cleanup is not None and value is not default:\n+            cleanup(value)\n+\n+        return value\n \n     def setdefault(self, name: str, default: t.Any = None) -> t.Any:\n         \"\"\"Get the value of an attribute if it is present, otherwise\ndiff --git a/test_synthetic_4.py b/test_synthetic_4.py\nnew file mode 100644\nindex 0000000..161cf9b\n--- /dev/null\n+++ b/test_synthetic_4.py\n@@ -0,0 +1,87 @@\n+\"\"\"Synthetic tests verifying that ``flask.g`` behaves as a clean namespace.\n+\n+Iterating, checking membership, and getting attributes on ``g`` should\n+only reflect values that application code has stored — no internal\n+bookkeeping should leak through the public API.\n+\"\"\"\n+\n+import pytest\n+\n+import flask\n+\n+\n+@pytest.fixture\n+def app():\n+    app = flask.Flask(\"test\")\n+    app.config[\"TESTING\"] = True\n+    return app\n+\n+\n+@pytest.fixture\n+def app_ctx(app):\n+    with app.app_context() as ctx:\n+        yield ctx\n+\n+\n+class TestGNamespaceClean:\n+    \"\"\"The g object should behave like a plain namespace with no hidden keys.\"\"\"\n+\n+    def test_iter_empty_g(self, app, app_ctx):\n+        \"\"\"A freshly created g should iterate as empty.\"\"\"\n+        assert list(flask.g) == []\n+\n+    def test_iter_only_user_attributes(self, app, app_ctx):\n+        \"\"\"Iterating g should yield only attributes set by user code.\"\"\"\n+        flask.g.foo = \"bar\"\n+        keys = list(flask.g)\n+        assert keys == [\"foo\"], f\"Expected only ['foo'], got {keys}\"\n+\n+    def test_contains_only_user_attributes(self, app, app_ctx):\n+        \"\"\"Membership checks should not find internal bookkeeping keys.\"\"\"\n+        # Before any user attribute is stored nothing should be 'in' g\n+        assert \"foo\" not in flask.g\n+\n+        flask.g.x = 1\n+        assert \"x\" in flask.g\n+\n+        # Internal implementation details must not leak\n+        for name in (\"_resource_cleanups\", \"_cleanups\", \"_callbacks\", \"_internal\"):\n+            assert name not in flask.g, (\n+                f\"Internal key {name!r} should not appear in g\"\n+            )\n+\n+    def test_len_reflects_user_attributes(self, app, app_ctx):\n+        \"\"\"len(dict(g)) should match the number of user-set attributes.\"\"\"\n+        assert len(list(flask.g)) == 0\n+        flask.g.a = 1\n+        flask.g.b = 2\n+        assert len(list(flask.g)) == 2\n+\n+    def test_get_returns_none_for_missing(self, app, app_ctx):\n+        \"\"\"g.get on a missing key returns None, not an internal value.\"\"\"\n+        assert flask.g.get(\"nonexistent\") is None\n+\n+    def test_pop_raises_keyerror_for_missing(self, app, app_ctx):\n+        \"\"\"g.pop without a default must raise KeyError for absent keys.\"\"\"\n+        with pytest.raises(KeyError):\n+            flask.g.pop(\"nonexistent\")\n+\n+    def test_pop_with_default(self, app, app_ctx):\n+        \"\"\"g.pop with default returns the default for absent keys.\"\"\"\n+        assert flask.g.pop(\"missing\", \"fallback\") == \"fallback\"\n+\n+    def test_setdefault_and_iter(self, app, app_ctx):\n+        \"\"\"setdefault should add a user key visible in iteration.\"\"\"\n+        flask.g.setdefault(\"color\", \"blue\")\n+        assert \"color\" in flask.g\n+        assert \"color\" in list(flask.g)\n+\n+    def test_multiple_contexts_independent(self, app):\n+        \"\"\"Each app context gets a fresh g with no leaked state.\"\"\"\n+        with app.app_context():\n+            flask.g.val = 42\n+            assert list(flask.g) == [\"val\"]\n+\n+        with app.app_context():\n+            # A new context must start clean\n+            assert list(flask.g) == []\n",
+/tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo/examples/tutorial/flaskr/db.py:27:        g.set_resource("db", conn, _close_connection)
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 59s</sub>
+
+### ✅ `view`
+
+**view the file at /tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo/src/flask/ctx.py.**
+
+/tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo/src/flask/ctx.py (lines 48-150)
+
+<details>
+<summary>103 lines</summary>
+
+```
+48.     """
+49. 
+50.     # Define attr methods to let mypy know this is a namespace object
+51.     # that has arbitrary attributes.
+52. 
+53.     def __init__(self) -> None:
+54.         self._resource_cleanups: dict[str, t.Callable[[t.Any], None]] = {}
+55. 
+56.     def __getattr__(self, name: str) -> t.Any:
+57.         try:
+58.             return self.__dict__[name]
+59.         except KeyError:
+60.             raise AttributeError(name) from None
+61. 
+62.     def __setattr__(self, name: str, value: t.Any) -> None:
+63.         self.__dict__[name] = value
+64. 
+65.     def __delattr__(self, name: str) -> None:
+66.         try:
+67.             del self.__dict__[name]
+68.         except KeyError:
+69.             raise AttributeError(name) from None
+70. 
+71.     def get(self, name: str, default: t.Any | None = None) -> t.Any:
+72.         """Get an attribute by name, or a default value. Like
+73.         :meth:`dict.get`.
+74. 
+75.         :param name: Name of attribute to get.
+76.         :param default: Value to return if the attribute is not present.
+77. 
+78.         .. versionadded:: 0.10
+79.         """
+80.         return self.__dict__.get(name, default)
+81. 
+82.     def set_resource(
+83.         self,
+84.         name: str,
+85.         value: t.Any,
+86.         cleanup: t.Callable[[t.Any], None],
+87.     ) -> None:
+88.         """Store a named resource with an associated cleanup callback.
+89. 
+90.         When the resource is later removed via :meth:`pop`, the *cleanup*
+91.         function will be called with the resource value automatically.
+92. 
+93.         :param name: Name of the resource attribute.
+94.         :param value: The resource value to store.
+95.         :param cleanup: A callable that accepts the resource value and
+96.             performs cleanup (e.g. closing a connection).
+97. 
+98.         .. versionadded:: 3.2
+99.         """
+100.         self.__dict__[name] = value
+101.         self._resource_cleanups[name] = cleanup
+102. 
+103.     def pop(self, name: str, default: t.Any = _sentinel) -> t.Any:
+104.         """Get and remove an attribute by name. Like :meth:`dict.pop`.
+105. 
+106.         If a cleanup callback was registered for this attribute via
+107.         :meth:`set_resource`, it will be invoked with the popped value.
+108. 
+109.         :param name: Name of attribute to pop.
+110.         :param default: Value to return if the attribute is not present,
+111.             instead of raising a ``KeyError``.
+112. 
+113.         .. versionadded:: 0.11
+114.         """
+115.         cleanup = self._resource_cleanups.pop(name, None)
+116. 
+117.         if default is _sentinel:
+118.             value = self.__dict__.pop(name)
+119.         else:
+120.             value = self.__dict__.pop(name, default)
+121. 
+122.         if cleanup is not None and value is not default:
+123.             cleanup(value)
+124. 
+125.         return value
+126. 
+127.     def setdefault(self, name: str, default: t.Any = None) -> t.Any:
+128.         """Get the value of an attribute if it is present, otherwise
+129.         set and return a default value. Like :meth:`dict.setdefault`.
+130. 
+131.         :param name: Name of attribute to get.
+132.         :param default: Value to set and return if the attribute is not
+133.             present.
+134. 
+135.         .. versionadded:: 0.11
+136.         """
+137.         return self.__dict__.setdefault(name, default)
+138. 
+139.     def __contains__(self, item: str) -> bool:
+140.         return item in self.__dict__
+141. 
+142.     def __iter__(self) -> t.Iterator[str]:
+143.         return iter(self.__dict__)
+144. 
+145.     def __repr__(self) -> str:
+146.         ctx = _cv_app.get(None)
+147.         if ctx is not None:
+148.             return f"<flask.g of '{ctx.app.name}'>"
+149.         return object.__repr__(self)
+150.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 15s</sub>
+
+### ✅ `apply_patch`
+
+<details>
+<summary>Arguments</summary>
+
+```json
+"*** Begin Patch\n*** Update File: /tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo/src/flask/ctx.py\n@@\n class _AppCtxGlobals:\n@@\n     # Define attr methods to let mypy know this is a namespace object\n     # that has arbitrary attributes.\n+    __slots__ = (\"__dict__\", \"_resource_cleanups\")\n \n     def __init__(self) -> None:\n-        self._resource_cleanups: dict[str, t.Callable[[t.Any], None]] = {}\n+        object.__setattr__(self, \"_resource_cleanups\", {})\n@@\n     def __setattr__(self, name: str, value: t.Any) -> None:\n+        if name == \"_resource_cleanups\":\n+            object.__setattr__(self, name, value)\n+            return\n+\n         self.__dict__[name] = value\n \n     def __delattr__(self, name: str) -> None:\n+        if name == \"_resource_cleanups\":\n+            object.__delattr__(self, name)\n+            return\n+\n         try:\n             del self.__dict__[name]\n         except KeyError:\n*** End Patch\n"
+```
+
+</details>
+
+```
+Modified 1 file(s): /tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo/src/flask/ctx.py
+```
+
+
+---
+
+<sub>⏱️ 1m 23s</sub>
+
+### 💬 Copilot
+
+The fix is in; I’m validating the namespace stays clean while cleanup callbacks still work.
+
+---
+
+<sub>⏱️ 1m 24s</sub>
+
+### ✅ `bash`
+
+**Validate regression and related tests**
+
+$ docker exec bugbash-dce3c0c5 bash -lc "cd /repo && python3 -m pytest tests/test_appctx.py::test_app_ctx_globals_internal_state_is_not_public tests/test_appctx.py::test_app_ctx_globals_methods tests/test_basic.py::test_g_iteration_protocol test_synthetic_4.py -xvs"
+
+<details>
+<summary>21 lines</summary>
+
+```
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: anyio-4.13.0
+collecting ... collected 12 items
+
+tests/test_appctx.py::test_app_ctx_globals_internal_state_is_not_public PASSED
+tests/test_appctx.py::test_app_ctx_globals_methods PASSED
+tests/test_basic.py::test_g_iteration_protocol PASSED
+test_synthetic_4.py::TestGNamespaceClean::test_iter_empty_g PASSED
+test_synthetic_4.py::TestGNamespaceClean::test_iter_only_user_attributes PASSED
+test_synthetic_4.py::TestGNamespaceClean::test_contains_only_user_attributes PASSED
+test_synthetic_4.py::TestGNamespaceClean::test_len_reflects_user_attributes PASSED
+test_synthetic_4.py::TestGNamespaceClean::test_get_returns_none_for_missing PASSED
+test_synthetic_4.py::TestGNamespaceClean::test_pop_raises_keyerror_for_missing PASSED
+test_synthetic_4.py::TestGNamespaceClean::test_pop_with_default PASSED
+test_synthetic_4.py::TestGNamespaceClean::test_setdefault_and_iter PASSED
+test_synthetic_4.py::TestGNamespaceClean::test_multiple_contexts_independent PASSED
+
+============================== 12 passed in 0.08s ==============================
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 23s</sub>
+
+### ✅ `sql`
+
+**Update validation todo**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "description": "Update validation todo",
+  "query": "UPDATE todos SET status = 'done' WHERE id = 'fix-g-storage';\nUPDATE todos SET status = 'in_progress' WHERE id = 'validate-and-clean';"
+}
+```
+
+</details>
+
+<details>
+<summary>5 lines</summary>
+
+```
+Executed 2 statement(s):
+
+1. UPDATE
+   1 row(s) updated.
+
+2. UPDATE
+   1 row(s) updated.
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 35s</sub>
+
+### 💬 Copilot
+
+I’ve removed the temporary regression edit so the final diff stays limited to the actual bug fix.
+
+---
+
+<sub>⏱️ 1m 36s</sub>
+
+### ✅ `bash`
+
+**Revert temp test, rerun tests, show final diff**
+
+$ cd /tmp/bugbash_feature-add-381aa6d4_goldeneye_awjpim43/repo && git checkout -- tests/test_appctx.py && docker exec bugbash-dce3c0c5 bash -lc "cd /repo && python3 -m pytest tests/test_appctx.py::test_app_ctx_globals_methods tests/test_basic.py::test_g_iteration_protocol test_synthetic_4.py -xvs" && printf '\n--- FINAL DIFF ---\n' && git --no-pager diff
+
+<details>
+<summary>50 lines</summary>
+
+```diff
+============================= test session starts ==============================
+platform linux -- Python 3.10.20, pytest-9.0.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /repo
+configfile: pyproject.toml
+plugins: anyio-4.13.0
+collecting ... collected 11 items
+
+tests/test_appctx.py::test_app_ctx_globals_methods PASSED
+tests/test_basic.py::test_g_iteration_protocol PASSED
+test_synthetic_4.py::TestGNamespaceClean::test_iter_empty_g PASSED
+test_synthetic_4.py::TestGNamespaceClean::test_iter_only_user_attributes PASSED
+test_synthetic_4.py::TestGNamespaceClean::test_contains_only_user_attributes PASSED
+test_synthetic_4.py::TestGNamespaceClean::test_len_reflects_user_attributes PASSED
+test_synthetic_4.py::TestGNamespaceClean::test_get_returns_none_for_missing PASSED
+test_synthetic_4.py::TestGNamespaceClean::test_pop_raises_keyerror_for_missing PASSED
+test_synthetic_4.py::TestGNamespaceClean::test_pop_with_default PASSED
+test_synthetic_4.py::TestGNamespaceClean::test_setdefault_and_iter PASSED
+test_synthetic_4.py::TestGNamespaceClean::test_multiple_contexts_independent PASSED
+
+============================== 11 passed in 0.09s ==============================
+
+--- FINAL DIFF ---
+diff --git a/src/flask/ctx.py b/src/flask/ctx.py
+index 4389303..6d0eaf4 100644
+--- a/src/flask/ctx.py
++++ b/src/flask/ctx.py
+@@ -49,9 +49,10 @@ class _AppCtxGlobals:
+ 
+     # Define attr methods to let mypy know this is a namespace object
+     # that has arbitrary attributes.
++    __slots__ = ("__dict__", "_resource_cleanups")
+ 
+     def __init__(self) -> None:
+-        self._resource_cleanups: dict[str, t.Callable[[t.Any], None]] = {}
++        object.__setattr__(self, "_resource_cleanups", {})
+ 
+     def __getattr__(self, name: str) -> t.Any:
+         try:
+@@ -60,9 +61,17 @@ class _AppCtxGlobals:
+             raise AttributeError(name) from None
+ 
+     def __setattr__(self, name: str, value: t.Any) -> None:
++        if name == "_resource_cleanups":
++            object.__setattr__(self, name, value)
++            return
++
+         self.__dict__[name] = value
+ 
+     def __delattr__(self, name: str) -> None:
++        if name == "_resource_cleanups":
++            object.__delattr__(self, name)
++            return
++
+         try:
+             del self.__dict__[name]
+         except KeyError:
+<exited with exit code 0>
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 35s</sub>
+
+### ✅ `sql`
+
+**Complete todos**
+
+<details>
+<summary>Arguments</summary>
+
+```json
+{
+  "description": "Complete todos",
+  "query": "UPDATE todos SET status = 'done' WHERE id = 'validate-and-clean';\nSELECT id, status FROM todos ORDER BY id;"
+}
+```
+
+</details>
+
+<details>
+<summary>10 lines</summary>
+
+```
+Executed 2 statement(s):
+
+1. UPDATE
+   1 row(s) updated.
+
+2. SELECT
+   3 row(s) returned:
+   
+   | id | status |
+   | --- | --- |
+   | fix-g-storage | done |
+   | reproduce-g-bug | done |
+   | validate-and-clean | done |
+```
+
+</details>
+
+
+---
+
+<sub>⏱️ 1m 42s</sub>
+
+### 💬 Copilot
+
+Fixed: `flask.g` no longer leaks Flask’s internal cleanup bookkeeping into its public namespace.
+
+The patch in `src/flask/ctx.py` keeps `_resource_cleanups` out of `g.__dict__`, so iteration and membership checks only reflect values your app actually stored.
+
+---
+
+<sub>Generated by [GitHub Copilot CLI](https://github.com/features/copilot/cli)</sub>

@@ -49,9 +49,10 @@ class _AppCtxGlobals:
 
     # Define attr methods to let mypy know this is a namespace object
     # that has arbitrary attributes.
+    __slots__ = ("__dict__", "_resource_cleanups")
 
     def __init__(self) -> None:
-        self._resource_cleanups: dict[str, t.Callable[[t.Any], None]] = {}
+        object.__setattr__(self, "_resource_cleanups", {})
 
     def __getattr__(self, name: str) -> t.Any:
         try:
@@ -60,9 +61,17 @@ class _AppCtxGlobals:
             raise AttributeError(name) from None
 
     def __setattr__(self, name: str, value: t.Any) -> None:
+        if name == "_resource_cleanups":
+            object.__setattr__(self, name, value)
+            return
+
         self.__dict__[name] = value
 
     def __delattr__(self, name: str) -> None:
+        if name == "_resource_cleanups":
+            object.__delattr__(self, name)
+            return
+
         try:
             del self.__dict__[name]
         except KeyError:
