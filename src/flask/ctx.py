@@ -137,10 +137,10 @@ class _AppCtxGlobals:
         return self.__dict__.setdefault(name, default)
 
     def __contains__(self, item: str) -> bool:
-        return item in self.__dict__
+        return item in self.__dict__ and not item.startswith("_")
 
     def __iter__(self) -> t.Iterator[str]:
-        return iter(self.__dict__)
+        return (k for k in self.__dict__ if not k.startswith("_"))
 
     def __repr__(self) -> str:
         ctx = _cv_app.get(None)
